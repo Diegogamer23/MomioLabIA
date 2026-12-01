@@ -24,8 +24,8 @@
       </a>
 
       <nav class="main-nav" aria-label="Navegación principal">
-        <a href="#analisis">Laboratorio</a>
-        <a href="#metodologia">Cómo funciona</a>
+        <a class="is-current" aria-current="location" href="#analisis">Laboratorio</a>
+        <a href="#presentacion">Cómo funciona</a>
         <a href="#partidos">Partidos</a>
         <a href="#historial">Historial</a>
       </nav>
@@ -60,10 +60,10 @@
     <div id="app" hidden>
       <section class="dashboard-grid" id="dashboard-grid" aria-label="Análisis de MomioLab">
         <aside class="process-column">
-          <article class="surface process-panel" id="metodologia" aria-labelledby="process-title">
-            <div class="section-kicker"><span class="kicker-mark" aria-hidden="true"></span> EL RECORRIDO DEL MODELO</div>
-            <h2 id="process-title">Cómo trabaja MomioLab</h2>
-            <p class="panel-intro">Del historial europeo a una estimación que puedes revisar paso a paso.</p>
+          <article class="surface process-panel" id="resumen-modelo" aria-labelledby="process-title">
+            <div class="section-kicker"><span class="kicker-mark" aria-hidden="true"></span> RESUMEN DEL PROCESO</div>
+            <h2 id="process-title">MomioLab, en cuatro pasos</h2>
+            <p class="panel-intro">La presentación guiada explica cada etapa con más detalle.</p>
 
             <div class="flow-list">
               <div class="flow-row">
@@ -94,21 +94,24 @@
 
             <section class="variable-details" id="variable-details" hidden aria-labelledby="variables-title">
               <div class="details-heading">
-                <div><p class="section-kicker">ENTRADAS DEL MODELO</p><h3 id="variables-title">Las 12 variables</h3></div>
+                <div><p class="section-kicker">ENTRADAS DEL MODELO</p><h3 id="variables-title">Las 12 variables del cruce</h3></div>
                 <button class="icon-button" id="variables-close" type="button" aria-label="Cerrar las variables"><img class="icon" src="/assets/icons/x-lg.svg" alt=""></button>
               </div>
-              <p class="details-intro">Este inventario muestra las señales históricas que entran al cálculo y el valor usado para el cruce seleccionado.</p>
+              <p class="details-intro">Cada fila explica qué representa la señal, cómo se calcula, en qué unidad se interpreta y el valor usado para este cruce.</p>
+              <p class="variable-match-label" id="variable-match-label"></p>
               <label class="search-field">
                 <img class="icon" src="/assets/icons/info-circle.svg" alt="">
                 <span class="sr-only">Buscar una variable</span>
                 <input id="variable-search" type="search" placeholder="Buscar por variable o categoría" autocomplete="off">
               </label>
+              <div class="variable-legend"><strong>Guía de lectura</strong><span>Puntos y goles son promedios por partido · Victorias son una proporción de 0 a 1 · Duelos directos se expresan desde la perspectiva del local actual.</span></div>
               <div class="table-scroll variable-table-scroll">
                 <table class="data-table variable-table">
-                  <thead><tr><th scope="col">#</th><th scope="col">Variable</th><th scope="col">Qué mide</th><th scope="col">Valor del cruce</th></tr></thead>
+                  <thead><tr><th scope="col">#</th><th scope="col">Variable</th><th scope="col">Qué representa</th><th scope="col">Cómo se calcula</th><th scope="col">Unidad</th><th scope="col">Valor del cruce</th></tr></thead>
                   <tbody id="variable-table"></tbody>
                 </table>
               </div>
+              <p class="variable-precision">Los valores visibles se redondean a dos decimales; los modelos reciben la precisión completa.</p>
               <p id="variable-empty" class="empty-note" hidden>No hay variables que coincidan con esa búsqueda.</p>
             </section>
 
@@ -170,6 +173,28 @@
 
           <p class="prediction-disclaimer">Momio decimal teórico = 1 / probabilidad. No es una cuota de casa de apuestas, no incluye margen y no garantiza un resultado.</p>
         </section>
+      </section>
+
+      <section class="surface presentation-panel" id="presentacion" aria-labelledby="presentation-title">
+        <header class="presentation-heading">
+          <div>
+            <p class="section-kicker"><span class="kicker-mark" aria-hidden="true"></span> RECORRIDO PARA LA EXPOSICIÓN</p>
+            <h2 id="presentation-title">Cómo funciona MomioLab</h2>
+            <p class="panel-intro">Una presentación interactiva para explicar los datos, las variables, los dos algoritmos y cómo leer el resultado.</p>
+          </div>
+          <span class="presentation-tag">8 diapositivas · navegación integrada</span>
+        </header>
+        <div class="presentation-stage" id="presentation-stage" aria-live="polite" aria-atomic="true"></div>
+        <footer class="presentation-controls" aria-label="Controles de la presentación">
+          <button class="presentation-arrow" id="presentation-prev" type="button" aria-label="Diapositiva anterior"><span aria-hidden="true">←</span> Anterior</button>
+          <div class="presentation-progress">
+            <div class="presentation-dots" id="presentation-dots" role="group" aria-label="Elegir diapositiva"></div>
+            <div class="presentation-progress-track" id="presentation-progress" role="progressbar" aria-label="Progreso de la presentación" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1"><span></span></div>
+          </div>
+          <span class="presentation-counter" id="presentation-counter" aria-live="polite">01 / 08</span>
+          <button class="presentation-arrow is-next" id="presentation-next" type="button" aria-label="Diapositiva siguiente">Siguiente <span aria-hidden="true">→</span></button>
+        </footer>
+        <p class="presentation-key-hint">También puedes avanzar con las flechas ← y → cuando el foco esté en la presentación.</p>
       </section>
 
       <section class="surface fixture-section" id="partidos" aria-labelledby="fixtures-title">

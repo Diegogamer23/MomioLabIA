@@ -1,7 +1,56 @@
 // Presentación del proyecto: el servidor Python calcula modelos y entrega datos al navegador.
 const $ = (selector) => document.querySelector(selector)
+const $$ = (selector) => Array.from(document.querySelectorAll(selector))
 const MODEL_LABELS = { naiveBayes: 'Naive Bayes', randomForest: 'Random Forest' }
 const RESULT_LABELS = ['Local', 'Empate', 'Visitante']
+const FEATURE_SHORT_LABELS = [
+  'Puntos del local', 'Puntos del visitante', 'Goles a favor · local', 'Goles en contra · local',
+  'Goles a favor · visitante', 'Goles en contra · visitante', 'Diferencia de goles · local',
+  'Diferencia de goles · visitante', 'Victorias · local', 'Victorias · visitante',
+  'Balance de puntos directos', 'Balance de goles directos',
+]
+const PRESENTATION_SLIDES = [
+  {
+    kicker: '01 · OBJETIVO', title: 'Un cruce, tres resultados posibles',
+    body: 'MomioLab toma un partido de Champions y estima las probabilidades de victoria local, empate o victoria visitante. Compara dos modelos y deja ver las señales que sostienen cada lectura.',
+    points: ['Solo Champions League y Copa de Europa', 'Dos equipos seleccionados por quien presenta', 'La salida se expresa como probabilidades 1X2'], visual: 'route',
+  },
+  {
+    kicker: '02 · DATOS', title: 'Primero se construye el historial',
+    body: 'El CSV reúne resultados históricos. Para entrenar, cada partido se convierte en un ejemplo usando únicamente partidos anteriores de los dos clubes.',
+    points: ['Los encuentros del mismo día no se filtran entre sí', 'Se requieren al menos 3 partidos previos por equipo', 'La API del calendario no se mezcla con el entrenamiento local'], visual: 'history',
+  },
+  {
+    kicker: '03 · VARIABLES', title: 'Doce señales, cinco familias',
+    body: 'Las variables resumen forma, goles y duelos directos. El mismo conjunto se entrega a Naive Bayes y a Random Forest para comparar sus estimaciones.',
+    points: ['La ventana reciente toma hasta 5 partidos previos', 'Los duelos directos se calculan desde la perspectiva del local actual', 'Abre “Ver variables” para consultar fórmula, unidad y valor de cada fila'], visual: 'features',
+  },
+  {
+    kicker: '04 · LECTURA', title: 'Cada cifra tiene una unidad',
+    body: 'Un valor no se interpreta solo: hay que leer qué mide, cómo se calcula y en qué unidad está expresado. La tabla muestra la entrada exacta del cruce.',
+    points: ['Puntos y goles: promedio por partido', 'Victorias: proporción de 0 a 1', 'Duelos: diferencia promedio local menos visitante'], visual: 'example',
+  },
+  {
+    kicker: '05 · MODELO 1', title: 'Naive Bayes compara distribuciones',
+    body: 'Para cada resultado posible aprende medias y varianzas de las 12 variables. Después calcula qué tan probable sería observar estos valores bajo Local, Empate o Visitante.',
+    points: ['Incluye la frecuencia previa de cada resultado', 'Usa densidades gaussianas para puntuar las variables', 'Normaliza los puntajes y entrega tres probabilidades'], visual: 'bayes',
+  },
+  {
+    kicker: '06 · MODELO 2', title: 'Random Forest combina árboles',
+    body: 'El bosque entrena árboles con muestras aleatorias del historial y subconjuntos de variables. Cada árbol vota; el sistema promedia sus probabilidades.',
+    points: ['17 árboles con muestras bootstrap', 'Cada división explora 4 de las 12 variables', 'La profundidad se limita para controlar el crecimiento'], visual: 'forest',
+  },
+  {
+    kicker: '07 · EVALUACIÓN', title: 'La prueba respeta el tiempo',
+    body: 'Se entrena con el bloque inicial y se evalúa en partidos posteriores. Así se aproxima mejor la pregunta real: ¿cómo habría respondido el modelo ante resultados que todavía no conocía?',
+    points: ['Separación cronológica aproximada: 80% / 20%', 'Acierto mide la clase elegida correctamente', 'Log loss y Brier miden la calidad de las probabilidades'], visual: 'metrics',
+  },
+  {
+    kicker: '08 · RESULTADO', title: 'La probabilidad no es certeza',
+    body: 'MomioLab presenta las tres probabilidades y calcula el inverso de la mayor como momio teórico. Es una conversión educativa del modelo, no una cuota de mercado.',
+    points: ['1 / probabilidad = momio justo teórico', 'No incluye margen de una casa ni garantiza resultados', 'No incorpora alineaciones, lesiones ni cuotas externas'], visual: 'output',
+  },
+]
 const number = new Intl.NumberFormat('es-MX')
 const pct = (value) => (Number(value) * 100).toFixed(1) + '%'
 const average = (values) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
@@ -18,6 +67,7 @@ const state = {
   fixturePolling: false,
   lastFixtureFetch: null,
   datasetCutoff: '',
+  presentationIndex: 0,
 }
 
 function element(tag, className, text) {
@@ -183,6 +233,7 @@ async function analyzeMatch(options = {}) {
     renderTeamHistory(homeName, awayName)
     if (!$('#variable-details').hidden) renderVariableTable()
     if (!$('#signals-panel').hidden) renderSignals()
+    renderPresentation()
     status.textContent = 'Comparación lista para ' + homeName + ' vs ' + awayName + '.'
     if (options.scroll) $('#match-analysis').scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch (problem) {
@@ -258,6 +309,7 @@ function selectModel(modelKey) {
   renderPredictionResults($('#home-team').value, $('#away-team').value)
   if (!$('#signals-panel').hidden) renderSignals()
   if (!$('#variable-details').hidden) renderVariableTable()
+  renderPresentation()
 }
 
 function renderMetrics(metrics, validationNote) {
@@ -277,6 +329,204 @@ function renderMetrics(metrics, validationNote) {
   $('#validation-note').textContent = validationNote
 }
 
+function visualTile(label, value, note = '') {
+  const tile = element('div', 'presentation-stat')
+  tile.append(element('span', 'presentation-stat-label', label), element('strong', 'presentation-stat-value', value))
+  if (note) tile.append(element('span', 'presentation-stat-note', note))
+  return tile
+}
+
+function buildPresentationVisual(kind) {
+  const visual = element('aside', 'presentation-visual presentation-visual-' + kind)
+  visual.setAttribute('aria-label', 'Ilustración explicativa de la diapositiva')
+
+  if (kind === 'route') {
+    const steps = [
+      ['01', 'Historial', 'CSV de Champions'],
+      ['02', '12 señales', 'Forma y goles'],
+      ['03', 'Dos modelos', 'Bayes + bosque'],
+      ['04', 'Salida 1X2', 'Local · empate · visita'],
+    ]
+    const route = element('div', 'presentation-route')
+    steps.forEach(([numberText, title, note], index) => {
+      const step = element('div', 'presentation-route-step')
+      step.append(element('span', 'route-number', numberText), element('strong', '', title), element('small', '', note))
+      route.append(step)
+      if (index < steps.length - 1) route.append(element('span', 'route-arrow', '→'))
+    })
+    visual.append(route)
+    return visual
+  }
+
+  if (kind === 'history') {
+    const sample = state.metrics[0]?.sample ?? 0
+    const stats = element('div', 'presentation-stat-grid')
+    stats.append(
+      visualTile('PARTIDOS VÁLIDOS', number.format(state.matches.length), 'Historial local'),
+      visualTile('EVALUACIÓN', number.format(sample), 'Partidos posteriores'),
+    )
+    const split = element('div', 'presentation-split')
+    split.append(element('span', '', 'Entrenamiento · 80%'), element('span', '', 'Prueba · 20%'))
+    const bar = element('div', 'presentation-split-bar')
+    bar.append(element('span', 'train-part'), element('span', 'test-part'))
+    visual.append(stats, split, bar, element('p', 'presentation-visual-note', 'La división conserva el orden cronológico del historial.'))
+    return visual
+  }
+
+  if (kind === 'features') {
+    const grid = element('div', 'presentation-feature-groups')
+    const groups = [...new Set(state.featureDetails.map((detail) => detail.group))]
+    groups.forEach((group) => {
+      const card = element('section', 'presentation-feature-group')
+      card.append(element('h4', '', group))
+      const list = element('div', 'presentation-feature-chips')
+      state.featureDetails.filter((detail) => detail.group === group).forEach((detail) => {
+        const index = state.featureDetails.indexOf(detail)
+        list.append(element('span', 'presentation-feature-chip', FEATURE_SHORT_LABELS[index] || detail.name))
+      })
+      card.append(list)
+      grid.append(card)
+    })
+    visual.append(grid)
+    return visual
+  }
+
+  if (kind === 'example') {
+    const result = state.predictions[state.selectedModel] || state.predictions.naiveBayes
+    const values = new Map((result?.featureValues ?? []).map((item) => [item.name, item.value]))
+    const examples = [
+      [0, 'Puntos local', 'puntos / partido', 'Σ puntos ÷ n'],
+      [4, 'Goles visitante', 'goles / partido', 'Σ goles a favor ÷ n'],
+      [9, 'Victorias visitante', 'proporción 0–1', 'victorias ÷ partidos'],
+      [10, 'Balance de puntos directos', 'puntos / duelo', '(puntos local − rival) ÷ n'],
+    ]
+    const grid = element('div', 'presentation-example-grid')
+    examples.forEach(([index, label, unit, formula]) => {
+      const card = element('div', 'presentation-example-card')
+      card.append(element('span', 'example-label', label), element('strong', 'example-value', formatFeatureValue(values.get(state.featureDetails[index]?.name))), element('span', 'example-unit', unit), element('small', 'example-formula', formula))
+      grid.append(card)
+    })
+    visual.append(element('p', 'presentation-match-caption', ($('#home-team')?.value || 'Local') + ' vs ' + ($('#away-team')?.value || 'Visitante')), grid)
+    return visual
+  }
+
+  if (kind === 'bayes') {
+    const flow = element('div', 'presentation-algorithm-flow')
+    const steps = [
+      ['A', 'Distribuciones', 'Media y varianza por resultado'],
+      ['B', 'Puntajes', 'Densidad gaussiana + probabilidad previa'],
+      ['C', 'Probabilidades', 'Softmax: Local · Empate · Visitante'],
+    ]
+    steps.forEach(([key, title, note]) => {
+      const card = element('div', 'presentation-algorithm-step')
+      card.append(element('span', 'algorithm-letter', key), element('strong', '', title), element('small', '', note))
+      flow.append(card)
+    })
+    visual.append(flow, element('p', 'presentation-visual-note', 'Supuesto del modelo: las variables se tratan como independientes dentro de cada resultado.'))
+    return visual
+  }
+
+  if (kind === 'forest') {
+    const model = state.predictions.randomForest
+    const count = model?.treeCount ?? 17
+    const forest = element('div', 'presentation-forest')
+    const treeGrid = element('div', 'forest-tree-grid')
+    treeGrid.setAttribute('aria-hidden', 'true')
+    for (let index = 0; index < count; index += 1) treeGrid.append(element('span', 'forest-tree'))
+    forest.append(element('strong', 'forest-count', String(count)), element('span', 'forest-label', 'árboles de decisión'), treeGrid)
+    const details = element('div', 'presentation-stat-grid compact-stats')
+    details.append(
+      visualTile('MUESTRA POR ÁRBOL', number.format(Math.min(1100, state.matches.length)), 'Bootstrap con reemplazo'),
+      visualTile('VARIABLES POR CORTE', '4 de 12', 'Selección aleatoria'),
+      visualTile('PROFUNDIDAD MÁXIMA', '5 niveles', 'Controla el tamaño'),
+    )
+    visual.append(forest, details, element('p', 'presentation-visual-note', 'Las importancias resumen reducciones de impureza Gini; no prueban causalidad.'))
+    return visual
+  }
+
+  if (kind === 'metrics') {
+    const grid = element('div', 'presentation-metric-grid')
+    state.metrics.forEach((metric) => {
+      const card = element('section', 'presentation-metric-card')
+      card.append(element('h4', '', metric.name))
+      const rows = [
+        ['Acierto', pct(metric.accuracy)],
+        ['Log loss ↓', Number(metric.logLoss).toFixed(3)],
+        ['Brier ↓', Number(metric.brier).toFixed(3)],
+      ]
+      rows.forEach(([label, value]) => {
+        const row = element('div', 'metric-reading')
+        row.append(element('span', '', label), element('strong', '', value))
+        card.append(row)
+      })
+      grid.append(card)
+    })
+    visual.append(grid, element('p', 'presentation-visual-note', 'En Log loss y Brier, un valor menor representa una puntuación mejor.'))
+    return visual
+  }
+
+  const result = state.predictions[state.selectedModel]
+  const probabilities = result?.probabilities ?? [0, 0, 0]
+  const outcomes = element('div', 'presentation-outcomes')
+  probabilities.forEach((probability, index) => {
+    const row = element('div', 'presentation-outcome')
+    const top = element('div', 'outcome-topline')
+    top.append(element('span', '', RESULT_LABELS[index]), element('strong', '', pct(probability)))
+    const track = element('div', 'presentation-outcome-track')
+    const fill = element('span', 'outcome-fill outcome-fill-' + index)
+    fill.style.width = pct(probability)
+    track.append(fill)
+    row.append(top, track)
+    outcomes.append(row)
+  })
+  const favorite = probabilities.indexOf(Math.max(...probabilities))
+  visual.append(
+    element('p', 'presentation-match-caption', ($('#home-team')?.value || 'Local') + ' vs ' + ($('#away-team')?.value || 'Visitante')),
+    outcomes,
+    visualTile('MOMIO JUSTO TEÓRICO', probabilities[favorite] > 0 ? (1 / probabilities[favorite]).toFixed(2) : '—', '1 ÷ probabilidad mayor'),
+  )
+  return visual
+}
+
+function renderPresentation() {
+  const slide = PRESENTATION_SLIDES[state.presentationIndex]
+  if (!slide || !$('#presentation-stage')) return
+  const stage = $('#presentation-stage')
+  const copy = element('article', 'presentation-copy')
+  copy.setAttribute('aria-label', `Diapositiva ${state.presentationIndex + 1}: ${slide.title}`)
+  copy.append(element('p', 'presentation-slide-kicker', slide.kicker), element('h3', '', slide.title), element('p', 'presentation-slide-body', slide.body))
+  const talkingPoints = element('ul', 'presentation-talking-points')
+  slide.points.forEach((point, index) => {
+    const item = element('li')
+    item.append(element('span', 'talking-point-mark', String(index + 1).padStart(2, '0')), element('span', '', point))
+    talkingPoints.append(item)
+  })
+  copy.append(talkingPoints)
+  stage.replaceChildren(copy, buildPresentationVisual(slide.visual))
+
+  const dots = $('#presentation-dots')
+  if (!dots.children.length) {
+    PRESENTATION_SLIDES.forEach((item, index) => {
+      const dot = element('button', 'presentation-dot')
+      dot.type = 'button'
+      dot.setAttribute('aria-label', `Ir a la diapositiva ${index + 1}: ${item.title}`)
+      dot.addEventListener('click', () => { state.presentationIndex = index; renderPresentation() })
+      dots.append(dot)
+    })
+  }
+  [...dots.children].forEach((dot, index) => {
+    dot.classList.toggle('is-active', index === state.presentationIndex)
+    if (index === state.presentationIndex) dot.setAttribute('aria-current', 'step')
+    else dot.removeAttribute('aria-current')
+  })
+  $('#presentation-counter').textContent = String(state.presentationIndex + 1).padStart(2, '0') + ' / ' + String(PRESENTATION_SLIDES.length).padStart(2, '0')
+  $('#presentation-prev').disabled = state.presentationIndex === 0
+  $('#presentation-next').disabled = state.presentationIndex === PRESENTATION_SLIDES.length - 1
+  const progress = $('#presentation-progress')
+  progress.setAttribute('aria-valuenow', String(state.presentationIndex + 1))
+  progress.firstElementChild.style.width = ((state.presentationIndex + 1) / PRESENTATION_SLIDES.length * 100) + '%'
+}
+
 function renderVariableTable() {
   const tbody = $('#variable-table')
   const search = $('#variable-search').value.trim().toLocaleLowerCase('es-MX')
@@ -290,16 +540,33 @@ function renderVariableTable() {
   rows.forEach((detail) => {
     const row = element('tr')
     const index = state.featureDetails.indexOf(detail) + 1
-    row.append(element('td', '', String(index).padStart(2, '0')))
+    const numberCell = element('td', '', String(index).padStart(2, '0'))
+    numberCell.dataset.label = '#'
+    row.append(numberCell)
     const variable = element('td')
+    variable.dataset.label = 'Variable'
     variable.append(element('span', 'variable-name', detail.name), element('span', 'variable-group', detail.group))
     row.append(variable)
     const description = element('td')
-    description.append(element('span', '', detail.description), element('br'), element('span', 'variable-group', detail.calculation))
+    description.dataset.label = 'Qué representa'
+    description.append(element('span', 'variable-cell-copy', detail.description))
     row.append(description)
-    row.append(element('td', '', values.has(detail.name) ? formatFeatureValue(values.get(detail.name)) : '—'))
+    const calculation = element('td', 'variable-calculation', detail.calculation)
+    calculation.dataset.label = 'Cómo se calcula'
+    row.append(calculation)
+    const unit = element('td')
+    unit.dataset.label = 'Unidad'
+    unit.append(element('span', 'unit-pill', detail.unit || '—'))
+    row.append(unit)
+    const value = element('td', 'variable-value')
+    value.dataset.label = 'Valor del cruce'
+    value.append(element('strong', '', values.has(detail.name) ? formatFeatureValue(values.get(detail.name)) : '—'), element('span', '', 'entrada del modelo'))
+    row.append(value)
     tbody.append(row)
   })
+  const home = $('#home-team')?.value || 'local'
+  const away = $('#away-team')?.value || 'visitante'
+  $('#variable-match-label').textContent = `${home} (local) vs ${away} (visitante) · ${MODEL_LABELS[state.selectedModel]}`
   $('#variable-empty').hidden = rows.length !== 0
 }
 
@@ -545,6 +812,36 @@ function showSources() {
 }
 
 function wireInteractions() {
+  $$('.main-nav a').forEach((link) => {
+    link.addEventListener('click', () => {
+      $$('.main-nav a').forEach((item) => {
+        const isCurrent = item === link
+        item.classList.toggle('is-current', isCurrent)
+        if (isCurrent) item.setAttribute('aria-current', 'location')
+        else item.removeAttribute('aria-current')
+      })
+    })
+  })
+  $('#presentation-prev').addEventListener('click', () => {
+    state.presentationIndex = Math.max(0, state.presentationIndex - 1)
+    renderPresentation()
+  })
+  $('#presentation-next').addEventListener('click', () => {
+    state.presentationIndex = Math.min(PRESENTATION_SLIDES.length - 1, state.presentationIndex + 1)
+    renderPresentation()
+  })
+  $('#presentacion').addEventListener('keydown', (event) => {
+    if (event.target.closest('input, select, textarea')) return
+    if (event.key === 'ArrowRight' && state.presentationIndex < PRESENTATION_SLIDES.length - 1) {
+      event.preventDefault()
+      state.presentationIndex += 1
+      renderPresentation()
+    } else if (event.key === 'ArrowLeft' && state.presentationIndex > 0) {
+      event.preventDefault()
+      state.presentationIndex -= 1
+      renderPresentation()
+    }
+  })
   $('#variables-trigger').addEventListener('click', () => toggleVariables())
   $('#variables-close').addEventListener('click', () => toggleVariables(false))
   $('#variable-search').addEventListener('input', renderVariableTable)
@@ -584,6 +881,7 @@ async function start() {
     $('#loading').hidden = true
     $('#app').hidden = false
     await analyzeMatch()
+    renderPresentation()
     await loadFixtures()
   } catch (problem) {
     $('#loading').hidden = true

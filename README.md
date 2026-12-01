@@ -2,6 +2,8 @@
 
 Prototipo académico de fútbol limitado a la UEFA Champions League y su antecesora, la Copa de Europa. Compara **Naive Bayes Gaussiano** y **Random Forest**, muestra su evaluación cronológica y calcula probabilidades Local/Empate/Visitante.
 
+La página incluye una hoja de consulta de las 12 variables con descripción, cálculo, unidad y valor del cruce; en pantallas angostas se adapta a fichas completas para evitar columnas ocultas. **Cómo funciona** abre una presentación interactiva integrada de ocho diapositivas, navegable con botones, indicadores o las flechas del teclado.
+
 ## Estructura
 
 - `pagina/`: interfaz, servidor web, demostración de terminal, guía del código y presentación.
