@@ -56,6 +56,7 @@
       <a href="/">Abrir la aplicación</a>
       <a href="/README.md">Instrucciones de ejecución</a>
       <a href="/FUENTES.md">Fuentes y cobertura</a>
+      <a href="#integracion">API de partidos</a>
       <a href="/MomioLab_Champions_IA.pptx">Presentación</a>
     </nav>
     <main>
@@ -81,10 +82,11 @@
             <tr><td><a href="/models/common.py">models/common.py</a></td><td>Carga partidos, crea las 12 variables y prepara los ejemplos en orden cronológico.</td><td><code>build_examples</code>, <code>upcoming_features</code> y <code>evaluate</code>.</td></tr>
             <tr><td><a href="/models/naive_bayes.py">models/naive_bayes.py</a></td><td>Entrena y aplica Naive Bayes Gaussiano.</td><td><code>fit_naive_bayes</code> y <code>predict_naive_bayes</code>.</td></tr>
             <tr><td><a href="/models/random_forest.py">models/random_forest.py</a></td><td>Entrena y aplica Random Forest.</td><td><code>fit_random_forest</code> y <code>predict_random_forest</code>.</td></tr>
+            <tr><td><a href="/integrations/football_data.py">integrations/football_data.py</a></td><td>Consulta la API de Champions, adapta los partidos y limita las solicitudes con una caché.</td><td><code>FootballDataClient</code> y su método <code>get_champions_matches</code>.</td></tr>
             <tr><td><a href="/app.js">pagina/app.js</a></td><td>Solicita los datos a Python, llena los selectores y presenta probabilidades, importancia e historial.</td><td>La función <code>start</code> y luego <code>renderPrediction</code>.</td></tr>
             <tr><td><a href="/index.html">pagina/index.html</a> + <a href="/styles.css">pagina/styles.css</a></td><td>El HTML define secciones y controles; el CSS determina su presentación visual.</td><td>La interfaz que abre el navegador.</td></tr>
             <tr><td><a href="/cli.py">pagina/cli.py</a></td><td>Ejecuta una predicción explicada desde la terminal.</td><td>El modelo elegido y la salida 1X2.</td></tr>
-            <tr><td><a href="/server.py">pagina/server.py</a></td><td>Sirve la página y ofrece una API local para consultar los modelos de Python.</td><td>Las rutas <code>/api/dashboard</code> y <code>/api/predict</code>.</td></tr>
+            <tr><td><a href="/server.py">pagina/server.py</a></td><td>Sirve la página y ofrece una API local para los modelos y el calendario.</td><td>Las rutas <code>/api/dashboard</code>, <code>/api/predict</code> y <code>/api/fixtures</code>.</td></tr>
           </tbody>
         </table>
       </section>
@@ -96,6 +98,13 @@
         <pre><code>competencia | fecha | temporada | local | visitante | goles local | goles visitante
 Champions   | ...   | ...       | ...   | ...       | ...         | ...</code></pre>
         <p class="muted">La cobertura y las limitaciones de las fuentes están en <a href="/FUENTES.md">FUENTES.md</a>. El conjunto reciente puede no incluir rondas clasificatorias.</p>
+      </section>
+
+      <section id="integracion">
+        <h2>1.1. Conectar el calendario actual</h2>
+        <p>La ruta <code>/api/fixtures</code> pide los partidos de Champions a <a href="https://www.football-data.org/" target="_blank" rel="noreferrer">football-data.org</a> mediante el cliente de <code>integrations/football_data.py</code>. El conector solicita únicamente el código de competición <code>CL</code>, traduce el estado y el marcador y conserva el resultado durante 60 segundos.</p>
+        <p>Para activar la conexión, registra una cuenta gratuita, copia <code>.env.example</code> a <code>.env</code>, pega el token en <code>FOOTBALL_DATA_TOKEN</code> y reinicia el servidor. El token se envía como encabezado <code>X-Auth-Token</code>; el archivo <code>.env</code> está excluido de Git.</p>
+        <p class="muted">La API de partidos se muestra aparte del CSV que entrena los modelos. Así los resultados actuales no cambian las métricas de la evaluación cronológica. MomioLab no consulta cuotas de apuestas: el momio decimal sigue siendo 1 / probabilidad.</p>
       </section>
 
       <section id="variables">
@@ -173,7 +182,7 @@ Champions   | ...   | ...       | ...   | ...       | ...         | ...</code></
 
 python pagina/cli.py "Real Madrid CF" "FC Bayern München" naiveBayes
 python pagina/cli.py "Real Madrid CF" "FC Bayern München" randomForest</code></pre>
-        <p>El servidor <code>pagina/server.py</code> conecta la interfaz con <code>champions_matches.csv</code> y el paquete <code>models/</code> en la raíz. Usa la biblioteca estándar de Python, así que no requiere instalar paquetes.</p>
+        <p>El servidor <code>pagina/server.py</code> conecta la interfaz con <code>champions_matches.csv</code>, <code>models/</code> y la API opcional de partidos en <code>integrations/</code>. Usa la biblioteca estándar de Python, así que no requiere instalar paquetes.</p>
       </section>
 
       <section id="exposicion-facil">
@@ -190,7 +199,7 @@ python pagina/cli.py "Real Madrid CF" "FC Bayern München" randomForest</code></
 
       <section id="limitaciones">
         <h2>Qué falta para una siguiente versión</h2>
-        <p>El prototipo aún no conoce alineaciones, lesiones, minutos de los jugadores ni cuotas reales. Para añadir esos factores se necesita una fuente compatible por partido y fecha. Monte Carlo y máxima entropía quedan como extensiones; los dos modelos principales ya funcionan en la entrega actual.</p>
+        <p>El calendario y los estados de Champions ya están conectados a football-data.org cuando se configura el token gratuito. El prototipo aún no incluye alineaciones, lesiones, minutos de jugadores ni cuotas reales. Monte Carlo y máxima entropía quedan como extensiones; los dos modelos principales ya funcionan en la entrega actual.</p>
         <p>Al presentar el resultado, conviene llamarlo <strong>estimación académica basada en historial</strong>, no garantía de marcador ni recomendación de apuesta.</p>
       </section>
 

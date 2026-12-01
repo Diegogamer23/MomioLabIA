@@ -8,6 +8,7 @@ const number = new Intl.NumberFormat('es-MX')
 const pct = (value) => (value * 100).toFixed(1) + '%'
 const average = (values) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
 let predictionRequest = 0
+let fixturePolling = false
 
 function element(tag, className, text) {
   const node = document.createElement(tag)
@@ -52,7 +53,7 @@ function renderOverview(matches) {
     const li = element('li', '', team + ' — ' + number.format(count) + ' victorias')
     $('#top-clubs').append(li)
   }
-  $('#data-source-note').textContent = 'Cobertura: temporadas ' + seasons[0] + ' a ' + seasons.at(-1) + ' (' + first + ' a ' + last + '). El CSV reúne dos fuentes; consulta “Fuentes y cobertura”. La temporada actual 2026–27 no está incluida.'
+  $('#data-source-note').textContent = 'Historial para entrenar: temporadas ' + seasons[0] + ' a ' + seasons.at(-1) + ' (' + first + ' a ' + last + '). El calendario vigente se consulta por separado desde football-data.org; consulta “Fuentes y cobertura”.'
 }
 
 function addBar(container, label, proportion, valueLabel) {
@@ -193,6 +194,105 @@ function renderMetrics(metrics, validationNote) {
   $('#validation-note').textContent = validationNote
 }
 
+function formatFixtureDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Cancun' }).format(date)
+}
+
+function showFixtureMessage(message, className = 'fixture-message') {
+  const box = element('div', className, message)
+  $('#fixtures-list').replaceChildren(box)
+}
+
+function renderFixtures(feed, historicalMatches) {
+  const status = $('#fixtures-status')
+  const list = $('#fixtures-list')
+  list.replaceChildren()
+
+  if (feed.state === 'not_configured') {
+    status.textContent = 'La predicción histórica funciona. El calendario actualizado requiere un token gratuito.'
+    const box = element('div', 'fixture-message')
+    box.append(element('p', '', 'Crea una cuenta gratuita, copia .env.example a .env y pega tu token en FOOTBALL_DATA_TOKEN. Después reinicia el servidor Python.'))
+    const link = element('a', '', 'Obtener token gratuito')
+    link.href = 'https://www.football-data.org/client/register'
+    link.target = '_blank'; link.rel = 'noreferrer'
+    box.append(link)
+    list.append(box)
+    return
+  }
+
+  const fetched = feed.fetched_at ? formatFixtureDate(feed.fetched_at) : ''
+  status.textContent = (feed.state === 'stale' ? feed.message + ' · ' : '')
+    + (fetched ? 'Última consulta: ' + fetched + ' · ' : '')
+    + 'Fuente: ' + (feed.provider || 'football-data.org')
+
+  if (feed.state === 'error') {
+    showFixtureMessage(feed.message || 'No se pudo consultar el calendario. La predicción histórica sigue disponible.', 'fixture-message fixture-warning')
+    return
+  }
+  if (!feed.matches?.length) {
+    showFixtureMessage(feed.message || 'La API respondió, pero no hay partidos actuales para mostrar.')
+    return
+  }
+
+  for (const match of feed.matches) {
+    const card = element('article', 'fixture-card' + (match.is_live ? ' fixture-live' : ''))
+    const meta = element('div', 'fixture-meta')
+    meta.append(element('span', 'fixture-status' + (match.is_live ? ' status-live' : ''), match.status_label))
+    meta.append(element('time', 'fixture-date', formatFixtureDate(match.utc_date)))
+    card.append(meta)
+
+    const scoreline = element('div', 'fixture-scoreline')
+    scoreline.append(element('strong', 'fixture-team', match.home_team))
+    const hasScore = Number.isInteger(match.home_goals) && Number.isInteger(match.away_goals)
+    scoreline.append(element('strong', 'fixture-score', hasScore ? match.home_goals + ' – ' + match.away_goals : 'vs'))
+    scoreline.append(element('strong', 'fixture-team away-team', match.away_team))
+    card.append(scoreline)
+
+    const detail = [match.stage, match.matchday ? 'Jornada ' + match.matchday : '', match.group].filter(Boolean).join(' · ')
+    if (detail) card.append(element('p', 'fixture-detail', detail))
+
+    if (match.prediction_available) {
+      const button = element('button', 'fixture-predict', 'Analizar este cruce')
+      button.addEventListener('click', () => {
+        $('#home-team').value = match.prediction_home_team
+        $('#away-team').value = match.prediction_away_team
+        $('#match-prediction').scrollIntoView({ behavior: 'smooth', block: 'start' })
+        renderPrediction(historicalMatches)
+      })
+      card.append(button)
+    } else {
+      card.append(element('p', 'fixture-detail', 'Los nombres de estos clubes no coinciden con los del historial del modelo; el partido se muestra, pero no se habilita la predicción automática.'))
+    }
+    list.append(card)
+  }
+}
+
+async function loadFixtures(historicalMatches) {
+  const button = $('#fixtures-refresh')
+  button.disabled = true
+  button.textContent = 'Consultando…'
+  try {
+    const response = await fetch('/api/fixtures')
+    const feed = await response.json()
+    if (!response.ok) throw new Error(feed.error || 'No se pudo consultar la API de partidos.')
+    renderFixtures(feed, historicalMatches)
+    if (feed.configured && !fixturePolling) {
+      // Una consulta por minuto respeta el límite gratuito y el caché del servidor.
+      window.setInterval(() => loadFixtures(historicalMatches), 65_000)
+      fixturePolling = true
+    }
+  } catch (error) {
+    $('#fixtures-status').textContent = 'No se pudo consultar football-data.org.'
+    showFixtureMessage(error.message + ' La predicción con el historial local sigue disponible.', 'fixture-message fixture-warning')
+  } finally {
+    button.disabled = false
+    button.textContent = 'Actualizar partidos'
+  }
+}
+
 async function start() {
   try {
     // Python carga el CSV, entrena los modelos y devuelve datos, métricas y nombres de variables.
@@ -222,9 +322,11 @@ async function start() {
     $('#predict-button').addEventListener('click', () => renderPrediction(matches))
     $('#home-team').addEventListener('change', () => renderPrediction(matches))
     $('#away-team').addEventListener('change', () => renderPrediction(matches))
+    $('#fixtures-refresh').addEventListener('click', () => loadFixtures(matches))
     $('#loading').hidden = true
     $('#app').hidden = false
     renderPrediction(matches)
+    loadFixtures(matches)
   } catch (error) {
     $('#loading').hidden = true
     $('#error').textContent = error.message + ' Inicia el proyecto con python pagina/server.py desde la raíz.'

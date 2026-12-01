@@ -52,6 +52,25 @@ th { background: #f6f7f8; }
 .small-note { margin: 12px 0 0; color: #626d77; font-size: 12px; }
 .inline-error, .error { color: #8a2727; }
 .notice { margin: 15px 0; padding: 12px; border: 1px solid #d6d9dd; background: #fff; }
+.fixtures-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.fixtures-heading .section-intro { margin-bottom: 0; }
+.fixtures-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.fixture-card { min-width: 0; padding: 13px; border: 1px solid #d9dde1; background: #fbfcfd; }
+.fixture-live { border-color: #65a986; box-shadow: inset 3px 0 #3b9a6b; }
+.fixture-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fixture-status { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #e9edf1; color: #394856; font-size: 11px; font-weight: bold; }
+.status-live { background: #e2f5eb; color: #216440; }
+.fixture-date, .fixture-detail { color: #626d77; font-size: 12px; }
+.fixture-scoreline { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 12px; }
+.fixture-team { overflow-wrap: anywhere; }
+.away-team { text-align: right; }
+.fixture-score { min-width: 54px; text-align: center; font-size: 19px; font-variant-numeric: tabular-nums; }
+.fixture-detail { margin: 8px 0 0; }
+.fixture-predict { margin-top: 10px; }
+.fixture-message { padding: 13px; border: 1px dashed #cbd2d8; background: #f8f9fa; color: #4f5b65; font-size: 13px; }
+.fixture-message p { margin: 0 0 8px; }
+.fixture-message a, .fixture-message a:visited { color: #315d83; font-weight: bold; }
+.fixture-warning { border-color: #d7b08c; background: #fff9f3; }
 .mode-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0; padding: 12px 16px; border-left: 4px solid #62d3a5; background: #fff; }
 .mode-toolbar strong, .mode-toolbar span { display: block; }
 .mode-toolbar span { color: #626d77; font-size: 13px; }
@@ -70,4 +89,6 @@ th { background: #f6f7f8; }
   .prediction-grid { grid-template-columns: 1fr; }
   .bar-row { grid-template-columns: minmax(130px, 1.1fr) minmax(70px, 1fr) 52px; }
   .mode-toolbar { align-items: stretch; flex-direction: column; }
+  .fixtures-heading { flex-direction: column; }
+  .fixtures-list { grid-template-columns: 1fr; }
 }

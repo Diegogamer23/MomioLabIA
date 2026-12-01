@@ -8,3 +8,8 @@ node_modules/
 # Caché que Python puede crear al ejecutar el proyecto.
 __pycache__/
 *.py[cod]
+
+# Token privado para consultar football-data.org; nunca subirlo a GitHub.
+.env
+.env.*
+!.env.example

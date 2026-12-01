@@ -50,9 +50,22 @@
         <p id="data-source-note" class="small-note"></p>
       </section>
 
+      <!-- El calendario se consulta al proveedor de fútbol; modelos y CSV siguen funcionando sin token. -->
+      <section id="live-fixtures" class="section-block">
+        <div class="fixtures-heading">
+          <div>
+            <h2>2. Champions ahora: partidos y marcadores</h2>
+            <p class="section-intro">Partidos en juego, próximos encuentros y resultados recientes. La lista se actualiza aproximadamente una vez por minuto.</p>
+          </div>
+          <button id="fixtures-refresh" type="button">Actualizar partidos</button>
+        </div>
+        <p id="fixtures-status" class="small-note" aria-live="polite">Conectando con la fuente de partidos…</p>
+        <div id="fixtures-list" class="fixtures-list" aria-live="polite"></div>
+      </section>
+
       <!-- Controles de selección para elegir clubes y algoritmo. -->
       <section id="match-prediction" class="section-block">
-        <h2>2. Elige los dos equipos y un modelo</h2>
+        <h2>3. Elige los dos equipos y un modelo</h2>
         <p class="section-intro">La predicción usa resultados anteriores a la fecha de corte del archivo. No usa jugadores ni alineaciones.</p>
         <div class="controls">
           <label>Equipo local
@@ -75,7 +88,7 @@
 
       <!-- Importancia de variables y explicación del algoritmo seleccionado. -->
       <section id="feature-explanation" class="section-block">
-        <h2>3. ¿Qué variables tomó en cuenta?</h2>
+        <h2>4. ¿Qué variables tomó en cuenta?</h2>
         <p class="section-intro">Importancia estimada por el modelo seleccionado. Importancia indica asociación dentro del modelo, no causa.</p>
         <div id="importance-list" class="bar-list"></div>
         <div id="model-explanation" class="explanation"></div>
@@ -84,7 +97,7 @@
 
       <!-- Forma reciente y tabla de duelos directos entre los dos clubes. -->
       <section id="head-to-head-history" class="section-block advanced-section">
-        <h2>4. Revisión del historial entre los equipos</h2>
+        <h2>5. Revisión del historial entre los equipos</h2>
         <div id="team-form" class="two-columns"></div>
         <h3>Enfrentamientos directos más recientes</h3>
         <div class="table-scroll">
@@ -97,7 +110,7 @@
 
       <!-- Comparación de métricas en un bloque cronológico de prueba. -->
       <section id="model-metrics" class="section-block advanced-section">
-        <h2>5. ¿Cómo se comportan los modelos?</h2>
+        <h2>6. ¿Cómo se comportan los modelos?</h2>
         <p class="section-intro">Evaluación cronológica: se entrena con los partidos anteriores y se mide en el 20% más reciente.</p>
         <div class="table-scroll">
           <table>
@@ -113,14 +126,14 @@
         <ul>
           <li>Jugadores disponibles o ausentes: requiere una base confiable de alineaciones y minutos.</li>
           <li>Monte Carlo y máxima entropía: mejoras posteriores, fuera de este primer boceto.</li>
-          <li>Temporada 2026–27: cargar resultados actualizados cuando exista un archivo histórico completo.</li>
+          <li>El calendario vigente viene del feed de Champions; esos partidos se mantienen aparte del CSV que entrena los modelos.</li>
         </ul>
       </section>
     </div>
   </main>
 
   <footer class="page-width footer">
-    <p>Prototipo académico. Los modelos identifican patrones estadísticos, no explican causalidad ni garantizan resultados.</p>
+    <p>Prototipo académico. Datos de partidos: <a href="https://www.football-data.org/" target="_blank" rel="noreferrer">football-data.org</a>. Los modelos identifican patrones estadísticos, no explican causalidad ni garantizan resultados ni momios de mercado.</p>
     <a href="/explicacion_codigo.html">Cómo se hizo el proyecto: guía del código</a>
     <span> · </span>
     <a href="/FUENTES.md" target="_blank" rel="noreferrer">Fuentes y cobertura de datos</a>

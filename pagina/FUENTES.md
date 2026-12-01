@@ -21,6 +21,16 @@ El archivo procesado [`champions_matches.csv`](champions_matches.csv) está en l
 
 El archivo consolidado ya está preparado para que la demostración sea sencilla: las columnas de ambas fuentes se normalizaron, se etiquetaron como `UEFA Champions League / Copa de Europa`, se eliminaron las temporadas duplicadas y se ordenaron por fecha. La aplicación y la demostración de terminal revisan esa etiqueta antes de analizar. La entrega local conserva la base final y esta documentación de procedencia.
 
+## Calendario y resultados de la temporada vigente
+
+- Proveedor: [football-data.org](https://www.football-data.org/), API REST v4.
+- Cobertura del plan gratuito: incluye UEFA Champions League ([cobertura oficial](https://www.football-data.org/coverage)).
+- Endpoint usado: `GET https://api.football-data.org/v4/competitions/CL/matches` ([referencia y ejemplo oficial](https://www.football-data.org/documentation/quickstart)).
+- Autenticación: token personal en el encabezado `X-Auth-Token`; se obtiene al [registrar una cuenta](https://www.football-data.org/client/register).
+- Límite informado para el plan gratuito: 10 solicitudes por minuto ([políticas oficiales](https://docs.football-data.org/general/v4/policies.html)). MomioLab mantiene caché de 60 segundos y solicita solo esta competición.
+- El feed se usa para mostrar estado, horario, equipos y marcador. Se mantiene separado del CSV de entrenamiento, por lo que los resultados nuevos no alteran silenciosamente las métricas ni las predicciones históricas.
+- MomioLab muestra atribución visible al proveedor en la interfaz. No descarga cuotas ni datos de jugadores.
+
 ## Uso académico
 
 Las fuentes y licencias se indican aquí para atribución y revisión. La aplicación es un ejercicio escolar de análisis estadístico y no una herramienta para garantizar resultados deportivos o recomendar apuestas.

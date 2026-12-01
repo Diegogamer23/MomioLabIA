@@ -15,6 +15,26 @@ PAGE_DIR = PROJECT_DIR / "pagina"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(PROJECT_DIR))
 
+
+def load_project_env(env_path: Path) -> None:
+    """Carga las claves locales de .env sin reemplazar variables del sistema."""
+    if not env_path.is_file():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        value_line = line.strip()
+        if not value_line or value_line.startswith("#") or "=" not in value_line:
+            continue
+        key, value = value_line.split("=", 1)
+        key = key.strip()
+        if key not in {"FOOTBALL_DATA_TOKEN", "FOOTBALL_DATA_API_KEY"}:
+            continue
+        value = value.strip().strip('"').strip("'")
+        if value:
+            os.environ.setdefault(key, value)
+
+
+load_project_env(PROJECT_DIR / ".env")
+
 from models import (  # noqa: E402 - primero se agrega la raíz local al import path
     FEATURES,
     RESULT_CLASSES,
@@ -28,6 +48,7 @@ from models import (  # noqa: E402 - primero se agrega la raíz local al import 
     temporal_split_index,
     upcoming_features,
 )
+from integrations.football_data import FootballDataClient  # noqa: E402
 
 
 STATIC_FILES = {
@@ -41,9 +62,11 @@ STATIC_FILES = {
     "/models/common.py": PROJECT_DIR / "models" / "common.py",
     "/models/naive_bayes.py": PROJECT_DIR / "models" / "naive_bayes.py",
     "/models/random_forest.py": PROJECT_DIR / "models" / "random_forest.py",
+    "/integrations/football_data.py": PROJECT_DIR / "integrations" / "football_data.py",
     "/champions_matches.csv": PROJECT_DIR / "champions_matches.csv",
     "/explicacion_codigo.html": PAGE_DIR / "explicacion_codigo.html",
-    "/README.md": PAGE_DIR / "README.md",
+    "/README.md": PROJECT_DIR / "README.md",
+    "/pagina/README.md": PAGE_DIR / "README.md",
     "/FUENTES.md": PAGE_DIR / "FUENTES.md",
     "/referencias/LICENSE-legacy-source.txt": PAGE_DIR / "referencias" / "LICENSE-legacy-source.txt",
     "/MomioLab_Champions_IA.pptx": PAGE_DIR / "presentacion" / "MomioLab_Champions_IA.pptx",
@@ -111,6 +134,22 @@ class MomioLabHandler(BaseHTTPRequestHandler):
                 "metrics": self.state["metrics"],
                 "validationNote": self.state["validationNote"],
             })
+            return
+
+        if pathname == "/api/fixtures":
+            feed = self.state["football_data"].get_champions_matches()
+            team_lookup = {name.casefold(): name for name in self.state["team_names"]}
+            matches = []
+            for match in feed.get("matches", []):
+                historical_home = team_lookup.get(match["home_team"].casefold())
+                historical_away = team_lookup.get(match["away_team"].casefold())
+                matches.append({
+                    **match,
+                    "prediction_available": bool(historical_home and historical_away),
+                    "prediction_home_team": historical_home,
+                    "prediction_away_team": historical_away,
+                })
+            self.send_json({**feed, "matches": matches})
             return
 
         file_path = STATIC_FILES.get(pathname)
@@ -188,6 +227,12 @@ class MomioLabHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     state = prepare_project_state()
+    state["football_data"] = FootballDataClient(
+        os.environ.get("FOOTBALL_DATA_TOKEN") or os.environ.get("FOOTBALL_DATA_API_KEY", "")
+    )
+    state["team_names"] = sorted({
+        name for match in state["matches"] for name in (match["home_team"], match["away_team"])
+    })
     MomioLabHandler.state = state
     port = int(os.environ.get("PORT", "4180"))
     server = ThreadingHTTPServer(("127.0.0.1", port), MomioLabHandler)
