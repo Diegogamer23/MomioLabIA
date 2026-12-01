@@ -25,6 +25,21 @@ FEATURES = [
     "Goles en enfrentamientos directos (local - visitante)",
 ]
 
+FEATURE_DETAILS = [
+    {"name": FEATURES[0], "group": "Forma reciente", "description": "Promedio de puntos del equipo local en sus últimos cinco partidos disponibles de Champions.", "calculation": "Victoria = 3 puntos, empate = 1 y derrota = 0; se promedian hasta cinco partidos."},
+    {"name": FEATURES[1], "group": "Forma reciente", "description": "Promedio de puntos del equipo visitante en sus últimos cinco partidos disponibles de Champions.", "calculation": "Victoria = 3 puntos, empate = 1 y derrota = 0; se promedian hasta cinco partidos."},
+    {"name": FEATURES[2], "group": "Producción ofensiva", "description": "Goles que anota el local por partido en su forma reciente.", "calculation": "Promedio de goles a favor en hasta cinco partidos anteriores."},
+    {"name": FEATURES[3], "group": "Solidez defensiva", "description": "Goles que recibe el local por partido en su forma reciente.", "calculation": "Promedio de goles en contra en hasta cinco partidos anteriores."},
+    {"name": FEATURES[4], "group": "Producción ofensiva", "description": "Goles que anota el visitante por partido en su forma reciente.", "calculation": "Promedio de goles a favor en hasta cinco partidos anteriores."},
+    {"name": FEATURES[5], "group": "Solidez defensiva", "description": "Goles que recibe el visitante por partido en su forma reciente.", "calculation": "Promedio de goles en contra en hasta cinco partidos anteriores."},
+    {"name": FEATURES[6], "group": "Diferencia de goles", "description": "Margen goleador promedio del local en sus partidos recientes.", "calculation": "Goles a favor menos goles en contra, promediados en hasta cinco partidos."},
+    {"name": FEATURES[7], "group": "Diferencia de goles", "description": "Margen goleador promedio del visitante en sus partidos recientes.", "calculation": "Goles a favor menos goles en contra, promediados en hasta cinco partidos."},
+    {"name": FEATURES[8], "group": "Forma reciente", "description": "Proporción de partidos recientes que ganó el local.", "calculation": "Victorias entre partidos disponibles, hasta un máximo de cinco."},
+    {"name": FEATURES[9], "group": "Forma reciente", "description": "Proporción de partidos recientes que ganó el visitante.", "calculation": "Victorias entre partidos disponibles, hasta un máximo de cinco."},
+    {"name": FEATURES[10], "group": "Duelos directos", "description": "Balance de puntos del equipo local frente al visitante en sus enfrentamientos previos.", "calculation": "Promedio de puntos del local menos puntos del visitante en hasta cinco duelos; vale 0 si no hay historial directo."},
+    {"name": FEATURES[11], "group": "Duelos directos", "description": "Balance de goles del equipo local frente al visitante en sus enfrentamientos previos.", "calculation": "Promedio de goles del local menos goles del visitante en hasta cinco duelos; vale 0 si no hay historial directo."},
+]
+
 COMPETITION_LABEL = "UEFA Champions League / Copa de Europa"
 
 CLASS_COUNT = len(RESULT_CLASSES)

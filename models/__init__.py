@@ -2,6 +2,7 @@
 
 from .common import (
     FEATURES,
+    FEATURE_DETAILS,
     RESULT_CLASSES,
     build_examples,
     evaluate,
@@ -15,6 +16,7 @@ from .random_forest import fit_random_forest, predict_random_forest
 
 __all__ = [
     "FEATURES",
+    "FEATURE_DETAILS",
     "RESULT_CLASSES",
     "build_examples",
     "evaluate",

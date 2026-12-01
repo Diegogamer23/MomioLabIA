@@ -3,140 +3,257 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Prototipo académico para explicar modelos de IA con resultados de Champions League.">
-  <title>Champions Lab | MomioLab</title>
+  <meta name="description" content="Laboratorio educativo de inteligencia artificial para explorar resultados de la UEFA Champions League con Naive Bayes y Random Forest.">
+  <meta name="theme-color" content="#f7f5fa">
+  <title>MomioLab · Champions IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <!-- Encabezado del prototipo; app.js consulta los datos y cálculos del servidor Python. -->
-  <header class="site-header">
-    <div class="page-width">
-      <p class="course-label">PROYECTO DE INTELIGENCIA ARTIFICIAL · UEFA CHAMPIONS LEAGUE</p>
-      <h1>Champions Lab</h1>
-      <p class="subtitle">¿Qué pasó en los partidos y qué señales usa el modelo para predecir el siguiente resultado?</p>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <header class="topbar" id="inicio">
+    <div class="topbar-inner">
+      <a class="brand" href="#inicio" aria-label="MomioLab, inicio">
+        <span class="brand-name">MomioLab<span class="brand-mark">.</span></span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-course">Champions IA</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#analisis">Laboratorio</a>
+        <a href="#metodologia">Cómo funciona</a>
+        <a href="#partidos">Partidos</a>
+        <a href="#historial">Historial</a>
+      </nav>
+
+      <button class="source-trigger" id="source-trigger" type="button" aria-haspopup="dialog" aria-controls="source-dialog">
+        <span class="status-indicator" id="source-indicator" aria-hidden="true"></span>
+        <span class="source-trigger-copy"><strong id="source-state">Conectando fuentes</strong><small>Estado de datos</small></span>
+        <img class="icon" src="/assets/icons/info-circle.svg" alt="">
+      </button>
     </div>
   </header>
 
-  <!-- Las secciones siguientes muestran resúmenes que app.js llena con la respuesta de Python. -->
-  <main class="page-width">
-    <div id="loading" class="notice">Conectando con Python y preparando Naive Bayes y Random Forest…</div>
-    <div id="error" class="notice error" hidden></div>
+  <main id="main" class="page-shell">
+    <section class="hero" id="analisis" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span> LABORATORIO DE IA · UEFA CHAMPIONS LEAGUE</p>
+        <h1 id="page-title">De los datos<br><span>al resultado.</span></h1>
+        <p class="hero-description">Compara dos modelos, explora las señales que usan y entiende de dónde sale cada probabilidad.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="/assets/images/pitch-blueprint.png" alt="">
+      </div>
+      <div class="hero-meta">
+        <span class="hero-meta-label"><span class="status-indicator" id="hero-api-indicator" aria-hidden="true"></span><span id="hero-api-label">Preparando datos de Champions</span></span>
+        <time id="current-date"></time>
+      </div>
+    </section>
+
+    <div class="notice loading" id="loading" role="status">Conectando con Python y preparando el historial de Champions…</div>
+    <div class="notice error" id="error" role="alert" hidden></div>
 
     <div id="app" hidden>
-      <div class="mode-toolbar">
-        <div>
-          <strong id="mode-title">Modo sencillo de exposición</strong>
-          <span id="mode-description">Resumen de Champions, predicción y explicación de variables.</span>
-        </div>
-        <button id="mode-toggle" type="button" aria-pressed="true">Mostrar todo el proyecto</button>
-      </div>
+      <section class="dashboard-grid" id="dashboard-grid" aria-label="Análisis de MomioLab">
+        <aside class="process-column">
+          <article class="surface process-panel" id="metodologia" aria-labelledby="process-title">
+            <div class="section-kicker"><span class="kicker-mark" aria-hidden="true"></span> EL RECORRIDO DEL MODELO</div>
+            <h2 id="process-title">Cómo trabaja MomioLab</h2>
+            <p class="panel-intro">Del historial europeo a una estimación que puedes revisar paso a paso.</p>
 
-      <!-- Indicadores agregados del historial y distribución de resultados 1X2. -->
-      <section id="historical-overview" class="section-block">
-        <h2>1. ¿Qué pasó históricamente?</h2>
-        <p class="section-intro">Solo partidos de la UEFA Champions League y su antecesora, la Copa de Europa. No se mezclan ligas nacionales ni otras copas UEFA.</p>
-        <div id="overview-numbers" class="number-row"></div>
-        <div class="two-columns">
-          <div>
-            <h3>Resultados registrados</h3>
-            <div id="historical-outcomes" class="bar-list"></div>
-          </div>
-          <div>
-            <h3>Clubes con más victorias</h3>
-            <div id="top-clubs" class="simple-list"></div>
-          </div>
-        </div>
-        <p id="data-source-note" class="small-note"></p>
-      </section>
+            <div class="flow-list">
+              <div class="flow-row">
+                <span class="flow-number">01</span>
+                <span class="flow-icon"><img class="icon" src="/assets/icons/database.svg" alt=""></span>
+                <div class="flow-copy"><strong id="history-count-short">7,994 partidos históricos</strong><span>Champions y Copa de Europa</span></div>
+              </div>
 
-      <!-- El calendario se consulta al proveedor de fútbol; modelos y CSV siguen funcionando sin token. -->
-      <section id="live-fixtures" class="section-block">
-        <div class="fixtures-heading">
-          <div>
-            <h2>2. Champions ahora: partidos y marcadores</h2>
-            <p class="section-intro">Partidos en juego, próximos encuentros y resultados recientes. La lista se actualiza aproximadamente una vez por minuto.</p>
-          </div>
-          <button id="fixtures-refresh" type="button">Actualizar partidos</button>
-        </div>
-        <p id="fixtures-status" class="small-note" aria-live="polite">Conectando con la fuente de partidos…</p>
-        <div id="fixtures-list" class="fixtures-list" aria-live="polite"></div>
-      </section>
+              <button class="flow-row variable-launch" id="variables-trigger" type="button" aria-expanded="false" aria-controls="variable-details">
+                <span class="flow-number">02</span>
+                <span class="flow-icon"><img class="icon" src="/assets/icons/sliders.svg" alt=""></span>
+                <span class="flow-copy"><strong>12 variables históricas</strong><span>Forma, goles y duelos directos</span></span>
+                <span class="flow-affordance" id="variables-action">Ver variables</span>
+              </button>
 
-      <!-- Controles de selección para elegir clubes y algoritmo. -->
-      <section id="match-prediction" class="section-block">
-        <h2>3. Elige los dos equipos y un modelo</h2>
-        <p class="section-intro">La predicción usa resultados anteriores a la fecha de corte del archivo. No usa jugadores ni alineaciones.</p>
-        <div class="controls">
-          <label>Equipo local
-            <select id="home-team"></select>
-          </label>
-          <label>Equipo visitante
-            <select id="away-team"></select>
-          </label>
-          <label>Algoritmo
-            <select id="model-choice">
+              <div class="flow-row">
+                <span class="flow-number">03</span>
+                <span class="flow-icon"><img class="icon" src="/assets/icons/cpu.svg" alt=""></span>
+                <div class="flow-copy"><strong>Naive Bayes + Random Forest</strong><span>Probabilidad con dos enfoques distintos</span></div>
+              </div>
+
+              <div class="flow-row">
+                <span class="flow-number">04</span>
+                <span class="flow-icon"><img class="icon" src="/assets/icons/bar-chart-line.svg" alt=""></span>
+                <div class="flow-copy"><strong>Salida 1X2</strong><span>Local · empate · visitante</span></div>
+              </div>
+            </div>
+
+            <section class="variable-details" id="variable-details" hidden aria-labelledby="variables-title">
+              <div class="details-heading">
+                <div><p class="section-kicker">ENTRADAS DEL MODELO</p><h3 id="variables-title">Las 12 variables</h3></div>
+                <button class="icon-button" id="variables-close" type="button" aria-label="Cerrar las variables"><img class="icon" src="/assets/icons/x-lg.svg" alt=""></button>
+              </div>
+              <p class="details-intro">Este inventario muestra las señales históricas que entran al cálculo y el valor usado para el cruce seleccionado.</p>
+              <label class="search-field">
+                <img class="icon" src="/assets/icons/info-circle.svg" alt="">
+                <span class="sr-only">Buscar una variable</span>
+                <input id="variable-search" type="search" placeholder="Buscar por variable o categoría" autocomplete="off">
+              </label>
+              <div class="table-scroll variable-table-scroll">
+                <table class="data-table variable-table">
+                  <thead><tr><th scope="col">#</th><th scope="col">Variable</th><th scope="col">Qué mide</th><th scope="col">Valor del cruce</th></tr></thead>
+                  <tbody id="variable-table"></tbody>
+                </table>
+              </div>
+              <p id="variable-empty" class="empty-note" hidden>No hay variables que coincidan con esa búsqueda.</p>
+            </section>
+
+            <section class="evaluation-panel" id="metricas" aria-labelledby="evaluation-title">
+              <div class="evaluation-heading">
+                <div><p class="section-kicker">PRUEBA CRONOLÓGICA</p><h3 id="evaluation-title">Evaluación del modelo</h3></div>
+                <span class="sample-count" id="sample-count">1,340<br><small>partidos</small></span>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table metrics-table">
+                  <thead><tr><th scope="col">Modelo</th><th scope="col">Acierto</th><th scope="col">Log loss ↓</th><th scope="col">Brier ↓</th></tr></thead>
+                  <tbody id="metrics-table"></tbody>
+                </table>
+              </div>
+              <p class="metric-hint">Menor log loss y Brier = mejor puntuación probabilística. El acierto por sí solo no cuenta toda la historia.</p>
+              <p id="validation-note" class="validation-note"></p>
+            </section>
+          </article>
+        </aside>
+
+        <section class="surface match-panel" id="match-analysis" aria-labelledby="analysis-title">
+          <div class="match-panel-top">
+            <div>
+              <p class="section-kicker">SIMULADOR EDUCATIVO</p>
+              <h2 id="analysis-title">Predicción comparada</h2>
+              <p class="panel-intro">Dos lecturas del mismo cruce. Selecciona un modelo para revisar sus señales.</p>
+            </div>
+            <span class="api-badge" id="api-badge"><span class="status-indicator" id="api-indicator" aria-hidden="true"></span><span id="api-label">API en espera</span></span>
+          </div>
+
+          <form class="match-form" id="match-form">
+            <label class="team-field"><span>Equipo local</span><select id="home-team" name="home" aria-label="Equipo local"></select></label>
+            <button class="swap-button" id="swap-teams" type="button" aria-label="Intercambiar local y visitante" title="Intercambiar equipos"><img class="icon" src="/assets/icons/arrow-left-right.svg" alt=""></button>
+            <label class="team-field"><span>Equipo visitante</span><select id="away-team" name="away" aria-label="Equipo visitante"></select></label>
+            <button class="primary-button" id="analyze-button" type="submit"><span>Analizar cruce</span><img class="icon" src="/assets/icons/arrow-right.svg" alt=""></button>
+          </form>
+          <p id="prediction-status" class="inline-status" role="status" hidden></p>
+          <p id="prediction-error" class="inline-error" role="alert" hidden></p>
+
+          <div class="results-heading"><h3>Probabilidades 1X2</h3><span>Salida de los modelos</span></div>
+          <div id="prediction-results" class="prediction-results" aria-live="polite"></div>
+
+          <div class="momio-strip" id="odds-summary" aria-live="polite"></div>
+          <div class="signal-actions">
+            <label for="model-focus">Explorar señales de</label>
+            <select id="model-focus" aria-label="Modelo para explorar sus señales">
               <option value="naiveBayes">Naive Bayes</option>
               <option value="randomForest">Random Forest</option>
             </select>
-          </label>
-          <button id="predict-button" type="button">Analizar y predecir</button>
+            <button class="secondary-button" id="signals-trigger" type="button" aria-expanded="false" aria-controls="signals-panel">Explorar señales</button>
+          </div>
+
+          <section class="signals-panel" id="signals-panel" hidden aria-labelledby="signals-title">
+            <div class="details-heading"><div><p class="section-kicker">LECTURA DEL MODELO</p><h3 id="signals-title">Qué señales pesan más</h3></div><span class="selected-model-label" id="selected-model-label">Naive Bayes</span></div>
+            <p id="signals-context" class="details-intro"></p>
+            <div class="importance-list" id="importance-list"></div>
+            <div class="model-explanation" id="model-explanation"></div>
+          </section>
+
+          <p class="prediction-disclaimer">Momio decimal teórico = 1 / probabilidad. No es una cuota de casa de apuestas, no incluye margen y no garantiza un resultado.</p>
+        </section>
+      </section>
+
+      <section class="surface fixture-section" id="partidos" aria-labelledby="fixtures-title">
+        <div class="section-header-row">
+          <div><p class="section-kicker">CALENDARIO VIGENTE</p><h2 id="fixtures-title">Champions al día</h2><p class="panel-intro">La API aporta horarios y marcadores; el historial local sigue entrenando los modelos.</p></div>
+          <button class="outline-button" id="fixtures-refresh" type="button"><img class="icon" src="/assets/icons/arrow-clockwise.svg" alt=""><span>Actualizar partidos</span></button>
         </div>
-        <p id="prediction-error" class="inline-error" hidden></p>
-        <div id="prediction-output" class="prediction-output"></div>
-      </section>
-
-      <!-- Importancia de variables y explicación del algoritmo seleccionado. -->
-      <section id="feature-explanation" class="section-block">
-        <h2>4. ¿Qué variables tomó en cuenta?</h2>
-        <p class="section-intro">Importancia estimada por el modelo seleccionado. Importancia indica asociación dentro del modelo, no causa.</p>
-        <div id="importance-list" class="bar-list"></div>
-        <div id="model-explanation" class="explanation"></div>
-        <p class="small-note">Naive Bayes ordena variables por separación entre resultados; Random Forest usa reducción de impureza Gini. Son medidas distintas.</p>
-      </section>
-
-      <!-- Forma reciente y tabla de duelos directos entre los dos clubes. -->
-      <section id="head-to-head-history" class="section-block advanced-section">
-        <h2>5. Revisión del historial entre los equipos</h2>
-        <div id="team-form" class="two-columns"></div>
-        <h3>Enfrentamientos directos más recientes</h3>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Fecha</th><th>Local</th><th>Marcador</th><th>Visitante</th><th>Temporada</th></tr></thead>
-            <tbody id="head-to-head"></tbody>
-          </table>
+        <div class="fixture-toolbar">
+          <p class="fixture-status-copy" id="fixtures-status" role="status">Consultando el calendario…</p>
+          <div class="fixture-filters" id="fixture-filters" role="group" aria-label="Filtrar partidos">
+            <button class="filter-button is-active" type="button" data-fixture-filter="all" aria-pressed="true">Todos <span data-filter-count="all">0</span></button>
+            <button class="filter-button" type="button" data-fixture-filter="live" aria-pressed="false">En vivo <span data-filter-count="live">0</span></button>
+            <button class="filter-button" type="button" data-fixture-filter="upcoming" aria-pressed="false">Próximos <span data-filter-count="upcoming">0</span></button>
+            <button class="filter-button" type="button" data-fixture-filter="finished" aria-pressed="false">Finalizados <span data-filter-count="finished">0</span></button>
+          </div>
         </div>
+        <div class="fixture-list" id="fixtures-list" aria-live="polite"></div>
+        <p class="fixture-footnote">La predicción de un partido requiere que ambos clubes tengan al menos tres resultados previos en el CSV del proyecto.</p>
       </section>
 
-      <!-- Comparación de métricas en un bloque cronológico de prueba. -->
-      <section id="model-metrics" class="section-block advanced-section">
-        <h2>6. ¿Cómo se comportan los modelos?</h2>
-        <p class="section-intro">Evaluación cronológica: se entrena con los partidos anteriores y se mide en el 20% más reciente.</p>
-        <div class="table-scroll">
-          <table>
-            <thead><tr><th>Modelo</th><th>Accuracy</th><th>Log loss ↓</th><th>Brier ↓</th></tr></thead>
-            <tbody id="metrics-table"></tbody>
-          </table>
-        </div>
-        <p id="validation-note" class="small-note"></p>
-      </section>
+      <section class="lower-grid">
+        <article class="surface history-panel" id="historial" aria-labelledby="history-title">
+          <div class="section-header-row compact-header">
+            <div><p class="section-kicker">ARCHIVO DE ENTRENAMIENTO</p><h2 id="history-title">La Champions en números</h2></div>
+            <img class="icon trophy-icon" src="/assets/icons/trophy-fill.svg" alt="">
+          </div>
+          <div class="overview-stats" id="overview-stats"></div>
+          <div class="history-charts">
+            <section><h3>Resultados registrados</h3><div class="outcome-list" id="historical-outcomes"></div></section>
+            <section><h3>Clubes con más victorias</h3><ol class="top-clubs" id="top-clubs"></ol></section>
+          </div>
+          <p id="data-source-note" class="data-source-note"></p>
+        </article>
 
-      <section id="future-work" class="section-block next-step advanced-section">
-        <h2>Para una siguiente fase</h2>
-        <ul>
-          <li>Jugadores disponibles o ausentes: requiere una base confiable de alineaciones y minutos.</li>
-          <li>Monte Carlo y máxima entropía: mejoras posteriores, fuera de este primer boceto.</li>
-          <li>El calendario vigente viene del feed de Champions; esos partidos se mantienen aparte del CSV que entrena los modelos.</li>
-        </ul>
+        <article class="surface context-panel" aria-labelledby="context-title">
+          <p class="section-kicker">ALCANCE DEL PROTOTIPO</p>
+          <h2 id="context-title">Una lectura honesta</h2>
+          <p class="panel-intro">Los algoritmos buscan patrones en resultados pasados. No incorporan alineaciones, lesiones ni cuotas de casas de apuestas.</p>
+          <div class="form-heading"><img class="icon" src="/assets/icons/calendar-event.svg" alt=""><h3>Forma reciente del cruce</h3></div>
+          <div id="team-form" class="team-form"></div>
+          <h3 class="table-heading">Enfrentamientos directos recientes</h3>
+          <div class="table-scroll">
+            <table class="data-table h2h-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Local</th><th scope="col">Marcador</th><th scope="col">Visitante</th></tr></thead><tbody id="head-to-head"></tbody></table>
+          </div>
+          <a class="text-link" href="/explicacion_codigo.html">Ver cómo se hizo el proyecto <img class="icon" src="/assets/icons/arrow-right.svg" alt=""></a>
+        </article>
       </section>
     </div>
   </main>
 
-  <footer class="page-width footer">
-    <p>Prototipo académico. Datos de partidos: <a href="https://www.football-data.org/" target="_blank" rel="noreferrer">football-data.org</a>. Los modelos identifican patrones estadísticos, no explican causalidad ni garantizan resultados ni momios de mercado.</p>
-    <a href="/explicacion_codigo.html">Cómo se hizo el proyecto: guía del código</a>
-    <span> · </span>
-    <a href="/FUENTES.md" target="_blank" rel="noreferrer">Fuentes y cobertura de datos</a>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><a class="footer-brand" href="#inicio">MomioLab<span>.</span></a><p>Proyecto académico · Inteligencia Artificial · Anáhuac Cancún</p></div>
+      <div class="footer-links"><button id="footer-sources" class="text-link-button" type="button">Fuentes y cobertura</button><a href="/FUENTES.md" target="_blank" rel="noreferrer">Notas de datos</a><a href="/explicacion_codigo.html">Guía del código</a></div>
+      <img class="footer-wave" src="/assets/images/data-wave.png" alt="" aria-hidden="true">
+    </div>
+    <p class="footer-note">Prototipo de análisis, no una recomendación de apuesta. Los resultados dependen del conjunto de datos y sus límites.</p>
   </footer>
+
+  <dialog class="modal" id="source-dialog" aria-labelledby="source-dialog-title">
+    <form method="dialog" class="modal-card">
+      <button class="modal-close icon-button" value="close" aria-label="Cerrar fuentes"><img class="icon" src="/assets/icons/x-lg.svg" alt=""></button>
+      <p class="section-kicker">ORIGEN Y ALCANCE</p>
+      <h2 id="source-dialog-title">Fuentes conectadas</h2>
+      <p class="panel-intro" id="source-dialog-state">Consultando el estado de las fuentes.</p>
+      <dl class="source-list">
+        <div><dt>Historial para entrenar</dt><dd>CSV local de Champions League y Copa de Europa; no se mezcla con ligas nacionales.</dd></div>
+        <div><dt>Calendario actual</dt><dd>football-data.org · competición CL · consulta almacenada en caché durante 60 segundos.</dd></div>
+        <div><dt>Fecha de corte del historial</dt><dd id="source-cutoff">—</dd></div>
+        <div><dt>Algoritmos</dt><dd>Naive Bayes Gaussiano y Random Forest implementados en Python.</dd></div>
+      </dl>
+      <div class="modal-actions"><a class="text-link" href="https://docs.football-data.org/general/v4/competition.html" target="_blank" rel="noreferrer">Documentación de football-data.org <img class="icon" src="/assets/icons/box-arrow-up-right.svg" alt=""></a><button class="primary-button compact-button" value="close">Entendido</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="coverage-dialog" aria-labelledby="coverage-title">
+    <form method="dialog" class="modal-card">
+      <button class="modal-close icon-button" value="close" aria-label="Cerrar cobertura"><img class="icon" src="/assets/icons/x-lg.svg" alt=""></button>
+      <p class="section-kicker">COBERTURA DEL HISTORIAL</p>
+      <h2 id="coverage-title">Este cruce no tiene cobertura completa</h2>
+      <p class="panel-intro" id="coverage-message"></p>
+      <p class="coverage-note">El partido se muestra desde la API, pero MomioLab solo genera una predicción cuando ambos clubes cuentan con al menos tres resultados previos en el archivo de entrenamiento. Así evitamos presentar una estimación sin base histórica suficiente.</p>
+      <button class="primary-button compact-button" value="close">Entendido</button>
+    </form>
+  </dialog>
 </body>
 </html>

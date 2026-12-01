@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 import sys
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -37,6 +39,7 @@ load_project_env(PROJECT_DIR / ".env")
 
 from models import (  # noqa: E402 - primero se agrega la raíz local al import path
     FEATURES,
+    FEATURE_DETAILS,
     RESULT_CLASSES,
     build_examples,
     evaluate,
@@ -71,6 +74,37 @@ STATIC_FILES = {
     "/referencias/LICENSE-legacy-source.txt": PAGE_DIR / "referencias" / "LICENSE-legacy-source.txt",
     "/MomioLab_Champions_IA.pptx": PAGE_DIR / "presentacion" / "MomioLab_Champions_IA.pptx",
 }
+
+CLUB_ALIASES = {
+    "feyenoord rotterdam": "Feyenoord",
+    "paris saint-germain fc": "Paris Saint-Germain",
+    "manchester united fc": "Manchester United",
+    "pae aek": "AEK Athens FC",
+    "galatasaray sk": "Galatasaray",
+}
+CLUB_SUFFIXES = {"fc", "cf", "afc", "sc", "sk", "fk", "ac", "ssc", "club"}
+
+
+def normalized_club_name(name: str) -> str:
+    """Normaliza acentos y siglas de clubes para comparar nombres de dos fuentes."""
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    tokens = re.findall(r"[a-z0-9]+", ascii_name.casefold())
+    return "".join(token for token in tokens if token not in CLUB_SUFFIXES)
+
+
+def resolve_historical_team(name: str, team_lookup: dict[str, str], team_names: list[str]) -> str | None:
+    """Resuelve aliases inequívocos; conserva como no elegibles los clubes sin historial."""
+    exact = team_lookup.get(name.casefold())
+    if exact:
+        return exact
+    alias = CLUB_ALIASES.get(name.casefold())
+    if alias:
+        return team_lookup.get(alias.casefold())
+    key = normalized_club_name(name)
+    if not key:
+        return None
+    matches = [team for team in team_names if normalized_club_name(team) == key]
+    return matches[0] if len(matches) == 1 else None
 
 
 def prepare_project_state() -> dict:
@@ -130,6 +164,7 @@ class MomioLabHandler(BaseHTTPRequestHandler):
             self.send_json({
                 "matches": self.state["matches"],
                 "featureNames": FEATURES,
+                "featureDetails": FEATURE_DETAILS,
                 "resultClasses": RESULT_CLASSES,
                 "metrics": self.state["metrics"],
                 "validationNote": self.state["validationNote"],
@@ -141,8 +176,8 @@ class MomioLabHandler(BaseHTTPRequestHandler):
             team_lookup = {name.casefold(): name for name in self.state["team_names"]}
             matches = []
             for match in feed.get("matches", []):
-                historical_home = team_lookup.get(match["home_team"].casefold())
-                historical_away = team_lookup.get(match["away_team"].casefold())
+                historical_home = resolve_historical_team(match["home_team"], team_lookup, self.state["team_names"])
+                historical_away = resolve_historical_team(match["away_team"], team_lookup, self.state["team_names"])
                 matches.append({
                     **match,
                     "prediction_available": bool(historical_home and historical_away),
@@ -153,6 +188,14 @@ class MomioLabHandler(BaseHTTPRequestHandler):
             return
 
         file_path = STATIC_FILES.get(pathname)
+        if file_path is None and pathname.startswith("/assets/") and ".." not in pathname.split("/"):
+            candidate = (PAGE_DIR / pathname.lstrip("/")).resolve()
+            try:
+                candidate.relative_to(PAGE_DIR.resolve())
+            except ValueError:
+                candidate = None
+            if candidate is not None and candidate.is_file():
+                file_path = candidate
         if file_path is None:
             self.send_error(404, "Archivo no encontrado")
             return
@@ -188,6 +231,10 @@ class MomioLabHandler(BaseHTTPRequestHandler):
                 "probabilities": probabilities,
                 "predicted": RESULT_CLASSES[predicted_index],
                 "importance": importance,
+                "featureValues": [
+                    {"name": name, "value": value}
+                    for name, value in zip(FEATURES, features)
+                ],
                 "explanation": explanation,
                 "treeCount": model.get("tree_count"),
             })
