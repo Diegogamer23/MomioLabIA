@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.py": {
+      "maxDuration": 60,
+      "includeFiles": "champions_matches.csv"
+    }
+  },
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/index?route=$1"
+    },
+    {
+      "src": "/",
+      "dest": "/pagina/index.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/pagina/$1"
+    }
+  ]
+}

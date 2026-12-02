@@ -882,6 +882,13 @@ async function start() {
     $('#app').hidden = false
     await analyzeMatch()
     renderPresentation()
+    // Los enlaces con #presentacion se abren antes de que los datos quiten el estado hidden.
+    // Recorremos al destino después de mostrar el dashboard para que el enlace profundo funcione.
+    const initialHash = decodeURIComponent(window.location.hash.slice(1))
+    const initialTarget = initialHash && document.getElementById(initialHash)
+    if (initialTarget && !initialTarget.closest('[hidden]')) {
+      window.requestAnimationFrame(() => initialTarget.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    }
     await loadFixtures()
   } catch (problem) {
     $('#loading').hidden = true

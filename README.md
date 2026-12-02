@@ -24,6 +24,10 @@ python pagina/server.py
 
 4. Abre <http://127.0.0.1:4180>.
 
+## Publicar en Vercel
+
+El proyecto incluye `vercel.json` y una función Python que conserva las rutas de predicción. Sigue [`VERCEL.md`](VERCEL.md) para conectar el repositorio y agregar el token del calendario. El enlace directo a la presentación usa `/#presentacion`.
+
 Se requiere Python 3.10 o posterior. El proyecto usa la biblioteca estándar; no necesita instalar paquetes con `pip`.
 
 ## Activar el calendario actualizado de Champions

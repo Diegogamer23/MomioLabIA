@@ -153,6 +153,81 @@ def json_bytes(value: object) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+def prepare_runtime_state() -> dict:
+    """Prepara los modelos y el feed compartido por el servidor local y Vercel."""
+    state = prepare_project_state()
+    state["football_data"] = FootballDataClient(
+        os.environ.get("FOOTBALL_DATA_TOKEN") or os.environ.get("FOOTBALL_DATA_API_KEY", "")
+    )
+    state["team_names"] = sorted({
+        name for match in state["matches"] for name in (match["home_team"], match["away_team"])
+    })
+    return state
+
+
+def dashboard_payload(state: dict) -> dict:
+    """Construye los datos iniciales que consume el frontend."""
+    return {
+        "matches": state["matches"],
+        "featureNames": FEATURES,
+        "featureDetails": FEATURE_DETAILS,
+        "resultClasses": RESULT_CLASSES,
+        "metrics": state["metrics"],
+        "validationNote": state["validationNote"],
+    }
+
+
+def fixtures_payload(state: dict) -> dict:
+    """Consulta la API y marca los equipos que admiten predicción histórica."""
+    feed = state["football_data"].get_champions_matches()
+    team_lookup = {name.casefold(): name for name in state["team_names"]}
+    matches = []
+    for match in feed.get("matches", []):
+        historical_home = resolve_historical_team(match["home_team"], team_lookup, state["team_names"])
+        historical_away = resolve_historical_team(match["away_team"], team_lookup, state["team_names"])
+        matches.append({
+            **match,
+            "prediction_available": bool(historical_home and historical_away),
+            "prediction_home_team": historical_home,
+            "prediction_away_team": historical_away,
+        })
+    return {**feed, "matches": matches}
+
+
+def prediction_payload(state: dict, request: dict) -> dict:
+    """Valida la selección y calcula las probabilidades del partido."""
+    home_name = str(request.get("home", ""))
+    away_name = str(request.get("away", ""))
+    model_key = str(request.get("model", "naiveBayes"))
+    if model_key not in state["models"]:
+        raise ValueError("Elige Naive Bayes o Random Forest.")
+    if not home_name or not away_name or home_name == away_name:
+        raise ValueError("Elige dos equipos distintos.")
+
+    features = upcoming_features(state["matches"], home_name, away_name)
+    model = state["models"][model_key]
+    probabilities = predict(model, features)
+    predicted_index = probabilities.index(max(probabilities))
+    importance = [
+        {"name": name, "value": value}
+        for name, value in zip(FEATURES, model["importance"])
+    ]
+    explanation = explain_naive_bayes(model, features, predicted_index) if model_key == "naiveBayes" else []
+    return {
+        "model": model["name"],
+        "modelKey": model_key,
+        "probabilities": probabilities,
+        "predicted": RESULT_CLASSES[predicted_index],
+        "importance": importance,
+        "featureValues": [
+            {"name": name, "value": value}
+            for name, value in zip(FEATURES, features)
+        ],
+        "explanation": explanation,
+        "treeCount": model.get("tree_count"),
+    }
+
+
 class MomioLabHandler(BaseHTTPRequestHandler):
     """Sirve los archivos permitidos y expone el análisis por una API local."""
 
@@ -161,30 +236,11 @@ class MomioLabHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         pathname = urlparse(self.path).path
         if pathname == "/api/dashboard":
-            self.send_json({
-                "matches": self.state["matches"],
-                "featureNames": FEATURES,
-                "featureDetails": FEATURE_DETAILS,
-                "resultClasses": RESULT_CLASSES,
-                "metrics": self.state["metrics"],
-                "validationNote": self.state["validationNote"],
-            })
+            self.send_json(dashboard_payload(self.state))
             return
 
         if pathname == "/api/fixtures":
-            feed = self.state["football_data"].get_champions_matches()
-            team_lookup = {name.casefold(): name for name in self.state["team_names"]}
-            matches = []
-            for match in feed.get("matches", []):
-                historical_home = resolve_historical_team(match["home_team"], team_lookup, self.state["team_names"])
-                historical_away = resolve_historical_team(match["away_team"], team_lookup, self.state["team_names"])
-                matches.append({
-                    **match,
-                    "prediction_available": bool(historical_home and historical_away),
-                    "prediction_home_team": historical_home,
-                    "prediction_away_team": historical_away,
-                })
-            self.send_json({**feed, "matches": matches})
+            self.send_json(fixtures_payload(self.state))
             return
 
         file_path = STATIC_FILES.get(pathname)
@@ -208,36 +264,7 @@ class MomioLabHandler(BaseHTTPRequestHandler):
         try:
             size = int(self.headers.get("Content-Length", "0"))
             request = json.loads(self.rfile.read(size).decode("utf-8"))
-            home_name = str(request.get("home", ""))
-            away_name = str(request.get("away", ""))
-            model_key = str(request.get("model", "naiveBayes"))
-            if model_key not in self.state["models"]:
-                raise ValueError("Elige Naive Bayes o Random Forest.")
-            if not home_name or not away_name or home_name == away_name:
-                raise ValueError("Elige dos equipos distintos.")
-
-            features = upcoming_features(self.state["matches"], home_name, away_name)
-            model = self.state["models"][model_key]
-            probabilities = predict(model, features)
-            predicted_index = probabilities.index(max(probabilities))
-            importance = [
-                {"name": name, "value": value}
-                for name, value in zip(FEATURES, model["importance"])
-            ]
-            explanation = explain_naive_bayes(model, features, predicted_index) if model_key == "naiveBayes" else []
-            self.send_json({
-                "model": model["name"],
-                "modelKey": model_key,
-                "probabilities": probabilities,
-                "predicted": RESULT_CLASSES[predicted_index],
-                "importance": importance,
-                "featureValues": [
-                    {"name": name, "value": value}
-                    for name, value in zip(FEATURES, features)
-                ],
-                "explanation": explanation,
-                "treeCount": model.get("tree_count"),
-            })
+            self.send_json(prediction_payload(self.state, request))
         except (ValueError, KeyError, json.JSONDecodeError) as error:
             self.send_json({"error": str(error)}, status=400)
         except Exception as error:  # responde con claridad si hay una fila inesperada o un problema del modelo
@@ -273,13 +300,7 @@ class MomioLabHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    state = prepare_project_state()
-    state["football_data"] = FootballDataClient(
-        os.environ.get("FOOTBALL_DATA_TOKEN") or os.environ.get("FOOTBALL_DATA_API_KEY", "")
-    )
-    state["team_names"] = sorted({
-        name for match in state["matches"] for name in (match["home_team"], match["away_team"])
-    })
+    state = prepare_runtime_state()
     MomioLabHandler.state = state
     port = int(os.environ.get("PORT", "4180"))
     server = ThreadingHTTPServer(("127.0.0.1", port), MomioLabHandler)
