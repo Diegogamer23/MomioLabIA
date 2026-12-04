@@ -372,6 +372,17 @@ h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
 .model-explanation p { margin: 5px 0 0; }
 .prediction-disclaimer { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 
+.scoreline-panel { margin-top: 17px; padding-top: 16px; border-top: 1px solid var(--line-strong); }
+.scoreline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.scoreline-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; background: #faf8fc; border: 1px solid #ece4f5; border-radius: 10px; }
+.scoreline-card.is-favored { background: var(--purple-pale); border-color: #d9c7ef; }
+.scoreline-score { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--purple-deep); }
+.scoreline-track { height: 8px; overflow: hidden; background: #eee9f2; border-radius: 99px; }
+.scoreline-fill { display: block; height: 100%; background: var(--purple); border-radius: inherit; }
+.scoreline-card.is-favored .scoreline-fill { background: var(--lime); }
+.scoreline-prob { font-family: var(--mono); font-size: 11px; color: var(--ink); text-align: right; }
+.scoreline-note { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+
 .fixture-section { margin-top: 19px; }
 .section-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .outline-button { color: var(--purple); background: var(--surface); border: 1px solid var(--line-strong); }
